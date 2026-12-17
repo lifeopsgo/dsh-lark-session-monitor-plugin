@@ -85,10 +85,73 @@ test('the plugin mounts without a storage service at all', () => {
   assert.ok(!ctx.logs.some(([, message]) => /storage/.test(message)));
 });
 
-test('a missing credentials service degrades to a warning rather than a throw', () => {
+test('a missing credentials service degrades to a warning rather than a throw', async () => {
   const ctx = fakeContext();
   apply(ctx, baseConfig);
+  const settings = await rpc(ctx.routes[0], { method: 'settings.get', payload: {} });
+  assert.equal(settings.authorization.authorized, false);
   assert.ok(ctx.logs.some(([level, message]) => level === 'warn' && /credentials/.test(message)));
+});
+
+test('credentials that activate after apply still persist an authorization', async () => {
+  // Regression for DSH 0.3: the credentials service is live after this plugin
+  // applies, so resolving it once in apply left the authorizer with undefined
+  // and auth.complete threw "Cannot read properties of undefined (reading
+  // 'modifyRecord')" once Feishu approved the device flow.
+  const home = await mkdtemp(join(tmpdir(), 'lsm-late-creds-'));
+  const dataDir = join(home, 'plugin-data', 'dsh-lark-session-monitor-plugin');
+  await mkdir(dataDir, { recursive: true });
+  await writeFile(join(dataDir, 'settings.json'), JSON.stringify({
+    version: 1,
+    app: { appId: 'cli_test', appSecret: 'secret', domain: 'feishu' },
+    pollIntervalMs: 30000,
+    monitors: [],
+  }));
+
+  const previousHome = process.env.DSH_HOME;
+  const originalFetch = globalThis.fetch;
+  process.env.DSH_HOME = home;
+  let stored = null;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      access_token: 'tok',
+      refresh_token: 'refresh',
+      expires_in: 7200,
+      token_type: 'Bearer',
+      scope: 'im:chat:read',
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+
+    const ctx = fakeContext();
+    apply(ctx, baseConfig);
+    const route = ctx.routes[0];
+
+    let loaded = false;
+    for (let attempt = 0; attempt < 400 && !loaded; attempt += 1) {
+      const listed = await rpc(route, { method: 'settings.get', payload: {} });
+      loaded = listed.settings.app.appId === 'cli_test';
+      if (!loaded) await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    assert.ok(loaded, 'the settings store must load before authorizing');
+
+    // The service arrives only after apply, exactly as on DSH 0.3.
+    ctx.set('credentials', {
+      readRecord: async () => undefined,
+      modifyRecord: async (key, mutate) => {
+        stored = { key, record: await mutate(undefined) };
+      },
+      deleteRecord: async () => {},
+    });
+
+    const outcome = await rpc(route, { method: 'auth.complete', payload: { deviceCode: 'device-1' } });
+    assert.equal(outcome.status, 'authorized');
+    assert.equal(stored.key, 'dsh-lark-session-monitor-plugin/cli-test');
+    assert.equal(stored.record.kind, 'grant');
+    assert.equal(stored.record.payload.accessToken, 'tok');
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = previousHome;
+  }
 });
 
 test('the settings endpoint answers settings.get without a Feishu call', async () => {

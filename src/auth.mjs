@@ -7,6 +7,11 @@
  * `modifyRecord` is a serialized read-modify-write, which is what makes a
  * refresh safe when a poll and a manual action overlap.
  *
+ * The service is resolved through a caller-supplied getter on every use: on
+ * DSH 0.3 the credentials service finishes activating after this plugin's
+ * `apply`, so capturing it at construction time leaves the authorizer with
+ * `undefined`.
+ *
  * @module dsh-lark-session-monitor-plugin/auth
  */
 
@@ -22,15 +27,15 @@ import {
 const REFRESH_MARGIN_MS = 5 * 60_000;
 
 export class Authorizer {
-  #credentials;
+  #getCredentials;
   #store;
   #fetchImpl;
   #now;
   #attempts = new Map();
   #refreshing = null;
 
-  constructor({ credentials, store, fetchImpl = fetch, now = Date.now }) {
-    this.#credentials = credentials;
+  constructor({ getCredentials, store, fetchImpl = fetch, now = Date.now }) {
+    this.#getCredentials = getCredentials;
     this.#store = store;
     this.#fetchImpl = fetchImpl;
     this.#now = now;
@@ -42,11 +47,16 @@ export class Authorizer {
     return credentialKeyFor(appId);
   }
 
+  #credentials() {
+    return typeof this.#getCredentials === 'function' ? this.#getCredentials() : undefined;
+  }
+
   async readGrant() {
-    if (!this.#credentials) return undefined;
+    const credentials = this.#credentials();
+    if (!credentials) return undefined;
     const appId = this.#store.snapshot().app.appId;
     if (!appId) return undefined;
-    const record = await this.#credentials.readRecord(credentialKeyFor(appId));
+    const record = await credentials.readRecord(credentialKeyFor(appId));
     const payload = record?.kind === 'grant' ? record.payload : undefined;
     return payload && typeof payload === 'object' ? payload : undefined;
   }
@@ -67,8 +77,14 @@ export class Authorizer {
   }
 
   async #writeGrant(grant) {
+    const credentials = this.#credentials();
+    if (!credentials) {
+      const error = new Error('DSH credentials 服务不可用，无法保存飞书授权。');
+      error.code = 'credentials-unavailable';
+      throw error;
+    }
     const key = this.#key();
-    await this.#credentials.modifyRecord(key, async () => ({ kind: 'grant', payload: grant }));
+    await credentials.modifyRecord(key, async () => ({ kind: 'grant', payload: grant }));
     return grant;
   }
 
@@ -115,9 +131,10 @@ export class Authorizer {
   }
 
   async signOut() {
-    if (!this.#credentials) return;
+    const credentials = this.#credentials();
+    if (!credentials) return;
     try {
-      await this.#credentials.deleteRecord(this.#key());
+      await credentials.deleteRecord(this.#key());
     } catch {
       // An absent record is already the desired state.
     }

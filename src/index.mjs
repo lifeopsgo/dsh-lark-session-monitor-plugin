@@ -103,15 +103,23 @@ export function apply(ctx, config) {
   const settings = Config(config ?? {});
   const logger = typeof ctx.logger === 'function' ? ctx.logger(name) : console;
 
-  const credentials = optional(ctx, 'credentials');
-  if (!credentials) {
-    logger.warn?.('[lark-session-monitor] credentials service unavailable; authorization cannot persist');
-  }
+  // DSH 0.3 activates the credentials service after this plugin's apply (it
+  // reads as missing here and is live a tick later), so resolve it at each
+  // use instead of capturing it once.
+  let warnedMissingCredentials = false;
+  const credentialsOf = () => {
+    const credentials = optional(ctx, 'credentials');
+    if (!credentials && !warnedMissingCredentials) {
+      warnedMissingCredentials = true;
+      logger.warn?.('[lark-session-monitor] credentials service unavailable; authorization cannot persist');
+    }
+    return credentials;
+  };
 
   // Settings persist to a plain file under $DSH_HOME/plugin-data; no Host
   // service is required for them.
   const store = new MonitorStore();
-  const authorizer = new Authorizer({ credentials, store });
+  const authorizer = new Authorizer({ getCredentials: credentialsOf, store });
   const runtime = { current: null };
   const chats = { cache: new Map(), at: 0, inflight: null };
   // Session titles fold in chunks, because one log can take a minute: the
