@@ -1040,8 +1040,12 @@ export function LarkMonitorPage({ rpcCall }) {
 export function apply(ctx) {
   ctx.effect(() => installStyles(), 'dsh-lark-session-monitor-plugin: styles');
 
-  ctx.slots.inject('settings.plugins.tab', () => ctx.slots.register({
-    name: 'settings.plugins.tab',
+  // 0.3 removed the Plugins settings section and its `settings.plugins.tab`
+  // slot; a page is now a `settings.section` entry. That slot exists in both
+  // lines, so registering here serves 0.2 and 0.3 alike and keeps the page in
+  // the Plugins page's bundle detail as well.
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
     id: 'lark-session-monitor',
     order: 40,
     label: () => '飞书会话监听',

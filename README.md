@@ -51,7 +51,7 @@
 dsh plugin --profile web add github:lifeopsgo/dsh-lark-session-monitor-plugin#v2.3.0
 ```
 
-重启 DSH、刷新页面，进 **设置 → 插件 → 飞书会话监听**。
+重启 DSH、刷新页面，进 **设置 → 飞书会话监听**。
 
 升级：把命令里的版本号换成新版再跑一遍。卸载：
 

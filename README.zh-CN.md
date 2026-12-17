@@ -19,7 +19,7 @@
 
 | DSH 版本 | 状态 |
 | --- | --- |
-| 0.2.0-rc.1 及以上 | **已验证** — 已针对当前 DSH Web 运行时核验包表面与插件契约，并通过自动构建和回归测试 |
+| 0.2.0-rc.1 及以上，含 0.3.0-rc.3 | **已验证** — 设置页注册在 `settings.section`；0.3 已移除旧的 `settings.plugins.tab`。已在 0.3.0-rc.3 上核验 Host `settings.get` 与 `target.list` 返回正常、客户端模块进入启动清单，自动构建和回归测试通过 |
 | 更早的 0.1.x 版本 | 此发布线不支持 |
 
 ## 快速开始
@@ -30,7 +30,7 @@
 dsh plugin --profile web add github:lifeopsgo/dsh-lark-session-monitor-plugin#v2.3.0
 ```
 
-重启 DSH，然后刷新页面。打开 **设置 → 插件 → 飞书会话监听**。
+重启 DSH，然后刷新页面。打开 **设置 → 飞书会话监听**。
 
 <details>
 <summary>升级或卸载</summary>

@@ -17,7 +17,7 @@ async function manifest() {
   return JSON.parse(await readFile(packageUrl, 'utf8'));
 }
 
-test('the release manifest matches the verified 0.2 runtime package surface', async () => {
+test('the release manifest matches the verified 0.2–0.3 runtime package surface', async () => {
   const pkg = await manifest();
   // The version itself is free to move; what must not move silently is the
   // lockfile copy of it, which `npm install` would otherwise rewrite on the
@@ -45,4 +45,23 @@ test('the release manifest matches the verified 0.2 runtime package surface', as
     !pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-runtime'),
     'the Web client must not request the removed dsh-client-runtime package',
   );
+  assert.ok(
+    !pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings-plugins'),
+    'the Web client must not request the package removed in 0.3',
+  );
+  assert.ok(
+    pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-settings'),
+    'the Web client must wait for the settings shell that declares settings.section',
+  );
+});
+
+test('the settings page registers into the slot both 0.2 and 0.3 declare', async () => {
+  const source = await readFile(new URL('../src/client/index.js', import.meta.url), 'utf8');
+  // settings.plugins.tab was removed in 0.3; settings.section exists in both
+  // lines, so the page keeps one registration that mounts on either host.
+  assert.match(source, /slots\.inject\('settings\.section'/);
+  assert.doesNotMatch(source, /slots\.inject\('settings\.plugins\.tab'/);
+  const built = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8');
+  assert.match(built, /settings\.section/);
+  assert.doesNotMatch(built, /name:\s*"settings\.plugins\.tab"/);
 });

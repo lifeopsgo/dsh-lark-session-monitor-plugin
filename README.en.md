@@ -18,7 +18,7 @@ A **DeepSeek Harness (DSH)** plugin that reads Feishu conversations with **your 
 
 | DSH version | Status |
 | --- | --- |
-| 0.2.0-rc.1 or later | **verified** — package surface and plugin contract checked against the current DSH Web runtime; automated build and regression suite pass |
+| 0.2.0-rc.1 or later, including 0.3.0-rc.3 | **verified** — the settings page registers under `settings.section`; 0.3 removed the old `settings.plugins.tab`. On 0.3.0-rc.3 the Host `settings.get` and `target.list` endpoints answer, the client module is in the boot manifest, and the build and regression suite pass |
 | Earlier 0.1.x releases | not supported by this release line |
 
 ## Quick start
@@ -29,7 +29,7 @@ Requires **Node.js ≥ 22.6**.
 dsh plugin --profile web add github:lifeopsgo/dsh-lark-session-monitor-plugin#v2.3.0
 ```
 
-Restart DSH, then refresh the page. Open **Settings → Plugins → 飞书会话监听**.
+Restart DSH, then refresh the page. Open **Settings → 飞书会话监听**.
 
 <details>
 <summary>Upgrade or remove</summary>

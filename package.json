@@ -1,6 +1,6 @@
 {
   "name": "dsh-lark-session-monitor-plugin",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "DSH plugin that watches Feishu (Lark) conversations with your own user identity and forwards new messages into a DeepSeek Harness session.",
   "keywords": [
     "deepseek-harness",
@@ -55,7 +55,7 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-ui-settings-plugins"
+        "@deepseek-ai/dsh-client-ui-settings"
       ]
     }
   },

@@ -29,7 +29,7 @@ src/
   runtime.mjs      The poll loop and its cursors
   rpc.mjs          Settings endpoint (Host side of the wire)
   client/
-    index.js       Settings page, registered into settings.plugins.tab
+    index.js       Settings page, registered into settings.section
     snapshot.mjs   Snapshot merge helpers for the page
     rpc-client.mjs Browser side of the wire
 scripts/           esbuild bundling for both halves
@@ -66,7 +66,7 @@ Two conventions worth keeping:
 
 The plugin consumes Host services (`workspaceRegistry`, `sessions`,
 `sessionQuery`, `sessionTitle`, `credentials`, `typertGateway`) and one browser
-slot (`settings.plugins.tab`). These are read through `ctx.get(...)` and are
+slot (`settings.section`). These are read through `ctx.get(...)` and are
 typed structurally rather than imported, so a rename on the Host side surfaces
 as a runtime failure rather than a build error.
 
