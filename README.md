@@ -48,7 +48,7 @@
 要求 Node.js ≥ 22.6、DSH ≥ 0.2.0-rc.1。
 
 ```bash
-dsh plugin --profile web add github:lifeopsgo/dsh-lark-session-monitor-plugin#v2.3.0
+dsh plugin --profile web add github:lifeopsgo/dsh-lark-session-monitor-plugin#v2.6.0
 ```
 
 重启 DSH、刷新页面，进 **设置 → 飞书会话监听**。
